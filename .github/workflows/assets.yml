@@ -36,6 +36,7 @@ jobs:
             cp -R content/retained-assets/. publish/assets/
           fi
           cp -R site/asset-dist/. publish/assets/
+          printf '"%s"\n' "$GITHUB_SHA" > publish/kanxe-assets.json
           echo "content $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           git -C site rev-parse HEAD >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v3
@@ -60,7 +61,7 @@ jobs:
           GH_TOKEN: ${{ secrets.KANXE_DISPATCH_TOKEN }}
         run: |
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::notice::Run Publish kanxe manually with $GITHUB_SHA"
+            echo "::notice::Site will pick up $GITHUB_SHA on its scheduled check."
             exit 0
           fi
           gh workflow run pages.yml -R "$GITHUB_REPOSITORY_OWNER/$GITHUB_REPOSITORY_OWNER.github.io" -f content_sha="$GITHUB_SHA"
