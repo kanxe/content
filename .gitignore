@@ -2,3 +2,7 @@
 .kanxe.toml
 .lake/
 .quarto/
+.env*
+*.log
+node_modules/
+__pycache__/
