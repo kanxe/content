@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths: ['authors.yml', 'entries/**', 'retained-assets/**']
 permissions:
   contents: read
 concurrency:
