@@ -1,0 +1,60 @@
+name: Publish attachments
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: content
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/${{ github.repository_owner }}.github.io
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: site
+      - run: npm run assets
+        working-directory: site
+      - name: Assemble approved assets with retained versions
+        run: |
+          mkdir -p publish/assets
+          if test -d content/retained-assets; then
+            cp -R content/retained-assets/. publish/assets/
+          fi
+          cp -R site/asset-dist/. publish/assets/
+          echo "content $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          git -C site rev-parse HEAD >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish
+      - uses: actions/deploy-pages@v4
+  notify:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Trigger site when authorized
+        env:
+          GH_TOKEN: ${{ secrets.KANXE_DISPATCH_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::notice::Run Publish kanxe manually with $GITHUB_SHA"
+            exit 0
+          fi
+          gh workflow run pages.yml -R "$GITHUB_REPOSITORY_OWNER/$GITHUB_REPOSITORY_OWNER.github.io" -f content_sha="$GITHUB_SHA"
