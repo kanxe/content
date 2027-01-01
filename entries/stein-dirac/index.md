@@ -55,7 +55,7 @@ $$
 
 ::lean[two-tests]
 
-这段交互证明抽出了代数步骤。MathLab 中的完整定理 MathLab.Stein.dirac_iff 还构造了光滑截断函数，并把对点质量的积分化为在该点求值。
+这段交互证明抽出了代数步骤。MathLab 中的完整定理 `MathLab.Stein.dirac_iff` 还构造了光滑截断函数，并把对点质量的积分化为在该点求值。
 
 ## 再看那个被约掉的因子
 
