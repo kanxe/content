@@ -1,7 +1,7 @@
 ---
 id: stein-dirac
 title: "Stein 型恒等式里，为什么不能随手约掉一个 x？"
-authors: [wei]
+authors: ["wei"]
 date: "2027-01-01"
 format: markdown
 summary: "把一个恒等式里的两个系数同时乘上 x，原点就多出一个概率解。用两个紧支撑的测试函数，可以看清这个解从哪里来。"
