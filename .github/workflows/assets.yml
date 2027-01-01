@@ -53,15 +53,36 @@ jobs:
       - uses: actions/deploy-pages@v4
   notify:
     needs: publish
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: site-dispatch
     permissions: {}
     steps:
-      - name: Trigger site when authorized
+      - name: Confirm published content revision
+        shell: bash
+        run: |
+          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/content/kanxe-assets.json"
+          for attempt in {1..18}; do
+            if curl -fsS --max-time 6 "$url?run=$GITHUB_RUN_ID&attempt=$attempt" |
+              jq -e --arg sha "$GITHUB_SHA" '. == $sha' >/dev/null; then
+              echo "Verified $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Attachment version unavailable. Check Pages before retrying."
+          exit 1
+      - name: Dispatch the main site
         env:
           GH_TOKEN: ${{ secrets.KANXE_DISPATCH_TOKEN }}
         run: |
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::notice::Site will pick up $GITHUB_SHA on its scheduled check."
+            echo "::warning::No dispatch token. Scheduled site sync remains enabled."
             exit 0
           fi
-          gh workflow run pages.yml -R "$GITHUB_REPOSITORY_OWNER/$GITHUB_REPOSITORY_OWNER.github.io" -f content_sha="$GITHUB_SHA"
+          repo="$GITHUB_REPOSITORY_OWNER/$GITHUB_REPOSITORY_OWNER.github.io"
+          # Read the newest published marker at run time, so a delayed job cannot roll back newer content.
+          run_url=$(gh api --method POST "repos/$repo/actions/workflows/pages.yml/dispatches" \
+            -f ref=main --jq '.html_url // empty')
+          echo "Requested site sync for $GITHUB_SHA $run_url" | tee -a "$GITHUB_STEP_SUMMARY"
